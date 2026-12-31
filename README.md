@@ -1,37 +1,55 @@
 # Ros2-Dockers
-Imagens Docker das versões do ROS2 o mais prontas possíveis para uso, de várias versões do ROS2
 
-O script de deploy só funciona no `Docker Compose V2`
+Ambientes de desenvolvimento ROS 2 em Docker, para Humble e Jazzy, com interface gráfica, acesso a sensores USB e seu workspace montado no container.
 
-Para instalar o Docker Compose V2 no ubuntu, você pode utilizar o script
-`install_docker_ubuntu.sh` disponível neste repositório
+## Imagens
 
-Para Arch linux, basta fazer:
+| Versão | Base | O que já vem instalado |
+| --- | --- | --- |
+| `humble` | `ros:humble-ros-base` | Nav2, SLAM Toolbox, Gazebo (`ros-gz`), RViz, RPLIDAR, teleop, rqt e Cyclone DDS |
+| `jazzy` | `osrf/ros:jazzy-desktop-full` | Open-RMF (`rmf-dev`), Zenoh, `ros-dev-tools`, zsh e Cyclone DDS |
 
-`sudo pacman -Syu docker docker-compose docker-buildx`
+## Requisitos
 
-Pra executar, crie um arquivo env, e modifique conforme suas necessidades.
+- Linux com X11 e `xhost`, para abrir RViz e Gazebo
+- Docker com Compose V2
 
-Escolhe o diretório de trabalho, e qual imagem do ROS2 irá usar.
+No Ubuntu, `sudo bash install_docker_ubuntu.sh` instala o Docker com o Compose V2. No Arch: `sudo pacman -Syu docker docker-compose docker-buildx`.
 
-`cp .env.example env`
+## Como usar
 
-Imagens existentes:
+1. Clone o repositório e crie o arquivo de configuração:
 
-* humble
-* jazzy
+   ```bash
+   git clone https://github.com/sgmaykon/Ros2-Dockers.git
+   cd Ros2-Dockers
+   cp .env.example .env
+   ```
 
-Para executar, caso necessário rode
+2. Edite o `.env`:
 
-`chmod +x deploy.sh`
+   | Variável | Uso |
+   | --- | --- |
+   | `WORKSPACE_PATH` | Pasta do seu workspace. Aparece em `/home/ultra/workspace` no container |
+   | `ROS_VERSION` | `humble` ou `jazzy` |
+   | `INSTANCE` | Número do container. Também define o `ROS_DOMAIN_ID` |
 
-E execute
+3. Suba o container e abra um terminal nele:
 
-`./deploy.sh`
+   ```bash
+   chmod +x deploy.sh
+   ./deploy.sh
+   ```
 
+## Vários robôs na mesma máquina
 
-Se quiser rodar mais de um container por vez usando a mesma imagem, mude
-a variável INSTANCE encontrada no .env
+Use um `INSTANCE` diferente para cada robô. Cada container recebe o próprio `ROS_DOMAIN_ID`, então os nós de um não enxergam os do outro.
 
-Por exemplo, o robô 1 em um container com INSTANCE = 1
-robô 2 com INSTANCE = 2, e assim por diante.
+## Sensores e placas USB
+
+O `deploy.sh` procura os dispositivos da lista `DEVICE_PORTS` (RPLIDAR, `/dev/ttyUSB0`, `/dev/ttyACM0`, joystick) e conecta ao container só os que existirem. Para usar outro, acrescente o caminho à lista.
+
+## Observações
+
+- O `deploy.sh` executa `xhost +local:docker`, que permite que containers locais abram janelas na sua tela. Para desfazer, rode `xhost -local:docker`.
+- O container usa a rede do host, e o usuário tem `sudo` sem senha. Use a imagem para desenvolvimento, não para produção.
